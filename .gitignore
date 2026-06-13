@@ -1,0 +1,19 @@
+# Build
+target/
+
+# Data (runtime state)
+data/
+
+# Environment
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

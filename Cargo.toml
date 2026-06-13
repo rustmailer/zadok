@@ -1,0 +1,61 @@
+[workspace]
+members = ["crates/zadok", "crates/memdb"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# VRL script engine
+vrl = { version = "0.33", default-features = false, features = [
+    "compiler",
+    "value",
+    "diagnostic",
+    "path",
+    "parser",
+    "stdlib-base",
+    "core",
+] }
+
+# Web framework
+poem = { version = "3.1", features = ["anyhow"] }
+poem-openapi = { version = "5.1", features = ["swagger-ui", "chrono", "uuid"] }
+
+# HTTP client
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Error handling
+anyhow = "1"
+thiserror = "2"
+snafu = "0.8"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+bytes = "1"
+
+# Crypto + caching
+ring = "0.17"
+argon2 = "0.5"
+blake3 = "1"
+lru = "0.12"
+prometheus = { version = "0.13", features = ["process"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,36 @@
+[package]
+name = "zadok"
+version = "0.1.0"
+edition = "2021"
+description = "High-performance real-time mail webhook forwarding service"
+license = "Apache-2.0"
+
+[[bin]]
+name = "zadok"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+vrl.workspace = true
+poem.workspace = true
+poem-openapi.workspace = true
+reqwest.workspace = true
+anyhow.workspace = true
+snafu.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+base64.workspace = true
+bytes.workspace = true
+ring.workspace = true
+argon2.workspace = true
+blake3.workspace = true
+lru.workspace = true
+prometheus.workspace = true
+memdb = { path = "../memdb" }
+
+[dev-dependencies]
+tokio-test = "0.4"

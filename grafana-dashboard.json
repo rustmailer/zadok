@@ -1,0 +1,328 @@
+{
+  "dashboard": {
+    "title": "Zadok — Mail Webhook Engine",
+    "description": "Real-time metrics for the Zadok mail notification forwarding service.",
+    "tags": ["zadok", "mail", "webhook"],
+    "timezone": "browser",
+    "refresh": "10s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Notifications / sec",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_notifications_received_total[1m])) by (provider)",
+            "legendFormat": "{{provider}}"
+          }
+        ],
+        "yaxes": [{"format": "reqps"}, {"format": "short"}],
+        "fieldConfig": {
+          "defaults": {"unit": "reqps"}
+        }
+      },
+      {
+        "id": 2,
+        "title": "Messages fetched / sec",
+        "type": "graph",
+        "gridPos": {"x": 8, "y": 0, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_messages_fetched_total[1m])) by (provider)",
+            "legendFormat": "{{provider}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "reqps"}
+        }
+      },
+      {
+        "id": 3,
+        "title": "Dispatches / sec",
+        "type": "graph",
+        "gridPos": {"x": 16, "y": 0, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_dispatches_total[1m])) by (provider, status)",
+            "legendFormat": "{{provider}} {{status}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "reqps"}
+        }
+      },
+      {
+        "id": 4,
+        "title": "Dispatch Success Rate",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 8, "w": 4, "h": 5},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_dispatches_total{status=\"success\"}[5m])) / sum(rate(zadok_dispatches_total[5m])) * 100",
+            "legendFormat": "success %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "percent", "decimals": 2, "min": 0, "max": 100}
+        }
+      },
+      {
+        "id": 5,
+        "title": "Duplicates skipped / min",
+        "type": "stat",
+        "gridPos": {"x": 4, "y": 8, "w": 4, "h": 5},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_duplicates_skipped_total[1m])) * 60",
+            "legendFormat": "dups/min"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "short"}
+        }
+      },
+      {
+        "id": 6,
+        "title": "Active Subscriptions",
+        "type": "stat",
+        "gridPos": {"x": 8, "y": 8, "w": 4, "h": 5},
+        "targets": [
+          {
+            "expr": "zadok_active_subscriptions",
+            "legendFormat": "subs"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "short"}
+        }
+      },
+      {
+        "id": 7,
+        "title": "Dispatch Error Rate",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 8, "w": 4, "h": 5},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_dispatches_total{status=\"failed\"}[5m])) / sum(rate(zadok_dispatches_total[5m])) * 100",
+            "legendFormat": "error %"
+          }
+        ],
+        "thresholds": [
+          {"value": 0, "color": "green"},
+          {"value": 1, "color": "yellow"},
+          {"value": 5, "color": "red"}
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "percent", "decimals": 2}
+        }
+      },
+      {
+        "id": 8,
+        "title": "Token Refresh",
+        "type": "stat",
+        "gridPos": {"x": 16, "y": 8, "w": 4, "h": 5},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_token_refreshes_total{status=\"failed\"}[1h])) * 3600",
+            "legendFormat": "fail/hr"
+          }
+        ],
+        "thresholds": [
+          {"value": 0, "color": "green"},
+          {"value": 1, "color": "red"}
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "short"}
+        }
+      },
+      {
+        "id": 9,
+        "title": "Subscription Renewal",
+        "type": "stat",
+        "gridPos": {"x": 20, "y": 8, "w": 4, "h": 5},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_subscription_renewals_total{status=\"failed\"}[1h])) * 3600",
+            "legendFormat": "fail/hr"
+          }
+        ],
+        "thresholds": [
+          {"value": 0, "color": "green"},
+          {"value": 1, "color": "red"}
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "short"}
+        }
+      },
+      {
+        "id": 10,
+        "title": "E2E Latency — Gmail",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 13, "w": 12, "h": 9},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(zadok_notification_duration_seconds_bucket{provider=\"gmail\"}[5m]))",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(zadok_notification_duration_seconds_bucket{provider=\"gmail\"}[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(zadok_notification_duration_seconds_bucket{provider=\"gmail\"}[5m]))",
+            "legendFormat": "p99"
+          }
+        ],
+        "yaxes": [{"format": "s"}, {"format": "short"}],
+        "fieldConfig": {
+          "defaults": {"unit": "s"}
+        }
+      },
+      {
+        "id": 11,
+        "title": "E2E Latency — Outlook",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 13, "w": 12, "h": 9},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(zadok_notification_duration_seconds_bucket{provider=\"outlook\"}[5m]))",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(zadok_notification_duration_seconds_bucket{provider=\"outlook\"}[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(zadok_notification_duration_seconds_bucket{provider=\"outlook\"}[5m]))",
+            "legendFormat": "p99"
+          }
+        ],
+        "yaxes": [{"format": "s"}, {"format": "short"}],
+        "fieldConfig": {
+          "defaults": {"unit": "s"}
+        }
+      },
+      {
+        "id": 12,
+        "title": "Provider API Latency — Fetch Message",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 22, "w": 12, "h": 9},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(zadok_fetch_message_duration_seconds_bucket{provider=\"gmail\"}[5m]))",
+            "legendFormat": "Gmail p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(zadok_fetch_message_duration_seconds_bucket{provider=\"gmail\"}[5m]))",
+            "legendFormat": "Gmail p95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(zadok_fetch_message_duration_seconds_bucket{provider=\"outlook\"}[5m]))",
+            "legendFormat": "Outlook p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(zadok_fetch_message_duration_seconds_bucket{provider=\"outlook\"}[5m]))",
+            "legendFormat": "Outlook p95"
+          }
+        ],
+        "yaxes": [{"format": "s"}, {"format": "short"}],
+        "fieldConfig": {
+          "defaults": {"unit": "s"}
+        }
+      },
+      {
+        "id": 13,
+        "title": "Dispatch Latency to Target URL",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 22, "w": 12, "h": 9},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(zadok_dispatch_duration_seconds_bucket{status=\"success\"}[5m]))",
+            "legendFormat": "success p50"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(zadok_dispatch_duration_seconds_bucket{status=\"success\"}[5m]))",
+            "legendFormat": "success p95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(zadok_dispatch_duration_seconds_bucket{status=\"failed\"}[5m]))",
+            "legendFormat": "failed p50"
+          }
+        ],
+        "yaxes": [{"format": "s"}, {"format": "short"}],
+        "fieldConfig": {
+          "defaults": {"unit": "s"}
+        }
+      },
+      {
+        "id": 14,
+        "title": "Notifications (cumulative)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 31, "w": 8, "h": 7},
+        "targets": [
+          {
+            "expr": "zadok_notifications_received_total",
+            "legendFormat": "{{provider}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "short"}
+        }
+      },
+      {
+        "id": 15,
+        "title": "Dispatches (cumulative)",
+        "type": "graph",
+        "gridPos": {"x": 8, "y": 31, "w": 8, "h": 7},
+        "targets": [
+          {
+            "expr": "zadok_dispatches_total",
+            "legendFormat": "{{provider}} {{status}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "short"}
+        }
+      },
+      {
+        "id": 16,
+        "title": "Token & Subscription Health",
+        "type": "graph",
+        "gridPos": {"x": 16, "y": 31, "w": 8, "h": 7},
+        "targets": [
+          {
+            "expr": "sum(rate(zadok_token_refreshes_total{status=\"failed\"}[5m])) by (provider)",
+            "legendFormat": "token fail {{provider}}"
+          },
+          {
+            "expr": "sum(rate(zadok_subscription_renewals_total{status=\"failed\"}[5m])) by (provider)",
+            "legendFormat": "renewal fail {{provider}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {"unit": "reqps"}
+        }
+      }
+    ],
+    "schemaVersion": 36,
+    "__inputs": [
+      {
+        "name": "DS_PROMETHEUS",
+        "label": "Prometheus",
+        "type": "datasource",
+        "pluginId": "prometheus"
+      }
+    ],
+    "templating": {
+      "list": [
+        {
+          "name": "datasource",
+          "type": "datasource",
+          "query": "prometheus",
+          "current": {"value": "${DS_PROMETHEUS}"}
+        }
+      ]
+    }
+  }
+}
