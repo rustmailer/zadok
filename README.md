@@ -1,6 +1,7 @@
 # Zadok
 
-Real-time email webhook forwarding service. Connect Gmail or Outlook, get structured JSON delivered to your URL when emails arrive.
+Ultra-low latency, real-time mail-to-webhook gateway powered by Rust & VRL.
+Bridging your email infrastructure to AI Agents in milliseconds.
 
 **Status:** alpha (API-stable, actively developed)
 
