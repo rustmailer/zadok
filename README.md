@@ -8,7 +8,7 @@ Bridging your email infrastructure to AI Agents in milliseconds.
 ## How it works
 
 ```
-Email arrives ──▶ Gmail/Outlook ──▶ Push notification ──▶ Zadok
+Gmail/Outlook ──▶ Push notification ──▶ Zadok
                                                               │
                                                      Fetch full message
                                                               │
