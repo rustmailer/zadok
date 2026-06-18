@@ -8,6 +8,7 @@ mod crypto;
 mod db;
 mod dispatcher;
 mod error;
+mod format;
 mod metrics;
 mod pipeline;
 mod receiver;
@@ -33,6 +34,7 @@ pub struct AppState {
     pub http_client: Client,
     pub dispatch_tx: dispatcher::DispatchTx,
     pub script_cache: ScriptCache,
+    pub format_registry: format::FormatRegistry,
     pub crypto_store: Arc<CryptoStore>,
     pub token_manager: Arc<TokenManager>,
 }
@@ -121,12 +123,16 @@ async fn main() -> anyhow::Result<()> {
     );
     tokio::spawn(scheduler.run());
 
+    // ── Format registry ─────────────────────────────────────────────────
+    let format_registry = format::FormatRegistry::new();
+
     // ── AppState ────────────────────────────────────────────────────────
     let state = Arc::new(AppState {
         storage,
         http_client,
         dispatch_tx,
         script_cache: ScriptCache::default(),
+        format_registry,
         crypto_store,
         token_manager,
     });

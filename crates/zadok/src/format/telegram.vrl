@@ -1,0 +1,16 @@
+# Transform Zadok webhook payload into Telegram sendMessage format.
+# Telegram docs: https://core.telegram.org/bots/api#sendmessage
+
+subject = string!(.subject) || ""
+from_name = string!(.from_attendee.display_name) || "Unknown"
+from_email = string!(.from_attendee.identifier) || "unknown"
+body = string!(.body_plain) || subject
+
+text = "*" + subject + "*\n"
+text = text + "_From:_ " + from_name + " <" + from_email + ">\n"
+text = text + "\n" + body
+
+. = {
+    "text": text,
+    "parse_mode": "Markdown"
+}
