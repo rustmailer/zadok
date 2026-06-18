@@ -1,0 +1,23 @@
+# Transform Zadok webhook payload into Discord webhook embed format.
+# Discord docs: https://discord.com/developers/docs/resources/webhook#execute-webhook
+
+from_name = string!(.from_attendee.display_name) || "Unknown"
+from_email = string!(.from_attendee.identifier) || "unknown"
+
+body_preview = .body_plain
+if body_preview == "" {
+    body_preview = .subject
+}
+
+. = {
+    "embeds": [{
+        "title": .subject,
+        "description": body_preview,
+        "color": 5814783,
+        "timestamp": .date,
+        "fields": [
+            {"name": "From", "value": from_name + " <" + from_email + ">", "inline": true}
+        ],
+        "footer": {"text": "via Zadok"}
+    }]
+}

@@ -97,24 +97,39 @@ pub fn vrl_to_json(value: VrlValue) -> Result<JsonValue, AppError> {
         .map_err(|e| VrlSnafu { message: e.to_string() }.build())
 }
 
-/// Full Pipeline: run a VRL script against raw email data.
+/// Full Pipeline: run format script then user script against raw email data.
 ///
 /// # Parameters
 /// - `raw_payload`: raw JSON received from the mail provider
-/// - `script`: optional compiled VRL script; `None` passes through the raw data
+/// - `format_script`: optional built-in format transformation (e.g. Discord, Slack)
+/// - `user_script`: optional user-provided VRL script
 ///
 /// # Returns
 /// - `Ok(Some(json))`: processed final Payload, should be forwarded
 /// - `Ok(None)`: script decided to drop this email, should not be forwarded
 pub async fn run_pipeline(
     raw_payload: JsonValue,
-    script: Option<&CompiledScript>,
+    format_script: Option<&CompiledScript>,
+    user_script: Option<&CompiledScript>,
 ) -> Result<Option<JsonValue>, AppError> {
-    let Some(script) = script else {
-        return Ok(Some(raw_payload));
+    // Step 1: run built-in format transformation if present
+    let after_format = match format_script {
+        Some(script) => {
+            let mut vrl_value = json_to_vrl(raw_payload)?;
+            match script.run(&mut vrl_value)? {
+                None => return Ok(None),
+                Some(v) => vrl_to_json(v)?,
+            }
+        }
+        None => raw_payload,
     };
 
-    let mut vrl_value = json_to_vrl(raw_payload)?;
+    // Step 2: run user script if present
+    let Some(script) = user_script else {
+        return Ok(Some(after_format));
+    };
+
+    let mut vrl_value = json_to_vrl(after_format)?;
     match script.run(&mut vrl_value)? {
         None => Ok(None),
         Some(vrl_value) => Ok(Some(vrl_to_json(vrl_value)?)),
@@ -170,5 +185,30 @@ mod tests {
         let result = script.run(&mut vrl_val).unwrap();
 
         assert!(result.is_none(), "noreply email should be dropped");
+    }
+
+    /// Verify the built-in format scripts compile
+    #[test]
+    fn test_builtin_format_scripts_compile() {
+        let discord = include_str!("../format/discord.vrl");
+        assert!(
+            CompiledScript::compile(discord).is_ok(),
+            "discord.vrl: {:?}",
+            CompiledScript::compile(discord).err()
+        );
+
+        let slack = include_str!("../format/slack.vrl");
+        assert!(
+            CompiledScript::compile(slack).is_ok(),
+            "slack.vrl: {:?}",
+            CompiledScript::compile(slack).err()
+        );
+
+        let telegram = include_str!("../format/telegram.vrl");
+        assert!(
+            CompiledScript::compile(telegram).is_ok(),
+            "telegram.vrl: {:?}",
+            CompiledScript::compile(telegram).err()
+        );
     }
 }

@@ -1,0 +1,30 @@
+# Transform Zadok webhook payload into Slack Block Kit format.
+# Slack docs: https://api.slack.com/messaging/webhooks
+
+from_name = string!(.from_attendee.display_name) || "Unknown"
+from_email = string!(.from_attendee.identifier) || "unknown"
+
+body_preview = .body_plain
+if body_preview == "" {
+    body_preview = .subject
+}
+
+. = {
+    "blocks": [{
+        "type": "header",
+        "text": {"type": "plain_text", "text": .subject, "emoji": true}
+    }, {
+        "type": "section",
+        "fields": [
+            {"type": "mrkdwn", "text": "*From:* " + from_name + " <" + from_email + ">"}
+        ]
+    }, {
+        "type": "section",
+        "text": {"type": "mrkdwn", "text": body_preview}
+    }, {
+        "type": "divider"
+    }, {
+        "type": "context",
+        "elements": [{"type": "mrkdwn", "text": "via Zadok"}]
+    }]
+}

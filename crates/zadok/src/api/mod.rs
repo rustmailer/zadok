@@ -41,6 +41,8 @@ pub struct CreateSubscriptionRequest {
     pub email: String,
     pub target_url: String,
     pub vrl_script: Option<String>,
+    /// Built-in format: "discord" | "slack" | "telegram"
+    pub format: Option<String>,
     /// Tenant-provided OAuth2 client_id (None falls back to global default)
     pub client_id: Option<String>,
     /// Tenant-provided OAuth2 client_secret (None falls back to global default)
@@ -74,6 +76,7 @@ pub struct SubscriptionResponse {
     pub email: String,
     pub target_url: String,
     pub vrl_script: Option<String>,
+    pub format: Option<String>,
     pub client_id: Option<String>,
     pub created_at: String,
 }
@@ -86,6 +89,7 @@ impl From<SubscriptionConfig> for SubscriptionResponse {
             email: c.email,
             target_url: c.target_url,
             vrl_script: c.vrl_script,
+            format: c.format,
             client_id: c.client_id,
             created_at: c.created_at.to_rfc3339(),
         }
@@ -116,6 +120,23 @@ impl SubscriptionApi {
             }
         };
 
+        if let Some(ref fmt) = body.format {
+            if state.format_registry.get(fmt).is_none() {
+                let supported: Vec<_> = state
+                    .format_registry
+                    .supported_formats()
+                    .into_iter()
+                    .collect();
+                return Err(poem::Error::from_string(
+                    format!(
+                        "unknown format '{fmt}'; supported formats: {}",
+                        supported.join(", ")
+                    ),
+                    poem::http::StatusCode::BAD_REQUEST,
+                ));
+            }
+        }
+
         let now = chrono::Utc::now();
 
         let encrypted_client_secret = body
@@ -131,6 +152,7 @@ impl SubscriptionApi {
             email: body.email.clone(),
             target_url: body.target_url.clone(),
             vrl_script: body.vrl_script.clone(),
+            format: body.format.clone(),
             client_id: body.client_id.clone(),
             encrypted_client_secret,
             provider_subscription_id: None,
@@ -439,11 +461,19 @@ impl GmailReceiverApi {
             .await
             .map_err(poem::Error::from)?;
 
-            let script = config.vrl_script.as_ref().map(|source| {
-                state.script_cache.get_or_compile(source)
-            });
-            let script = match script {
-                Some(fut) => Some(fut.await.map_err(poem::Error::from)?),
+            let format_script = config
+                .format
+                .as_ref()
+                .and_then(|f| state.format_registry.get(f));
+
+            let user_script = match &config.vrl_script {
+                Some(source) => Some(
+                    state
+                        .script_cache
+                        .get_or_compile(source)
+                        .await
+                        .map_err(poem::Error::from)?,
+                ),
                 None => None,
             };
 
@@ -481,7 +511,7 @@ impl GmailReceiverApi {
                 let raw = serde_json::to_value(&payload)
                     .unwrap_or_else(|_| serde_json::json!({}));
 
-                let processed = pipeline::run_pipeline(raw, script.as_deref())
+                let processed = pipeline::run_pipeline(raw, format_script, user_script.as_deref())
                     .await
                     .map_err(poem::Error::from)?;
 
@@ -628,7 +658,12 @@ impl OutlookReceiverApi {
                 .with_label_values(&["outlook"])
                 .inc();
 
-            let script = match &config.vrl_script {
+            let format_script = config
+                .format
+                .as_ref()
+                .and_then(|f| state.format_registry.get(f));
+
+            let user_script = match &config.vrl_script {
                 Some(source) => Some(
                     state
                         .script_cache
@@ -644,7 +679,7 @@ impl OutlookReceiverApi {
             let raw = serde_json::to_value(&payload)
                 .unwrap_or_else(|_| serde_json::json!({}));
 
-            let processed = pipeline::run_pipeline(raw, script.as_deref())
+            let processed = pipeline::run_pipeline(raw, format_script, user_script.as_deref())
                 .await
                 .map_err(poem::Error::from)?;
 

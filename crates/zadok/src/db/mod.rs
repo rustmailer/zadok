@@ -47,6 +47,8 @@ pub struct SubscriptionConfig {
     pub email: String,
     pub target_url: String,
     pub vrl_script: Option<String>,
+    /// Built-in format name: "discord" | "slack" | "telegram"
+    pub format: Option<String>,
     /// Tenant-provided OAuth2 client_id (None falls back to global default)
     pub client_id: Option<String>,
     /// Tenant-provided OAuth2 client_secret, stored encrypted
